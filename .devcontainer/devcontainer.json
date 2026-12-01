@@ -1,0 +1,13 @@
+{
+  "name": "Comment Injection (Node 22)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "postCreateCommand": "npm ci && ([ -f .env ] || cp .env.example .env)",
+  "forwardPorts": [5173, 3017],
+  "portsAttributes": {
+    "5173": { "label": "Support desk", "onAutoForward": "openPreview" },
+    "3017": { "label": "Helpdesk API" }
+  },
+  "customizations": {
+    "vscode": { "extensions": ["dbaeumer.vscode-eslint", "vitest.explorer"] }
+  }
+}

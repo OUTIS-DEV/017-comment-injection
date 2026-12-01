@@ -1,0 +1,64 @@
+{
+  "id": "017-comment-injection",
+  "number": "017",
+  "title": "Comment Injection",
+  "summary": "Opening one customer's ticket quietly renamed the support agent: a stored comment runs as script in the agent's page.",
+  "difficulty": "Intermediate",
+  "type": "Security",
+  "estimatedMinutes": 35,
+  "stack": [
+    "React",
+    "TypeScript",
+    "Express"
+  ],
+  "skills": [
+    "xss",
+    "output-encoding",
+    "react",
+    "security",
+    "debugging"
+  ],
+  "status": "live",
+  "incident": "Tidewell Broadband's support desk lets agents read and answer customer tickets; customer replies arrive by email and comments support a little markdown (**bold**, `code`, line breaks). This morning Sam Okafor opened ticket T-1042, \"Connection drops every evening\", read it, and answered another customer. That reply went out signed \"Tidewell Support ✓\" instead of \"Sam Okafor\", and the desk header now shows the new name. Sam never opened the settings page. The last comment on T-1042 looks odd in the API, and the API log shows a PATCH /api/me nobody remembers making.",
+  "expectedBehavior": [
+    "Opening a ticket never sends any request the agent did not make; the agent keeps their display name.",
+    "Whatever a customer or agent types, including HTML tags, attributes and entities, is shown as plain text exactly as written.",
+    "**bold**, `code` and line breaks still render as bold, code and line breaks; nothing else is turned into markup.",
+    "Comments are still stored exactly as written; the API contract does not change."
+  ],
+  "evidence": [
+    "GET /api/tickets/T-1042 · comments[2] · {\"id\":\"c_0007\",\"author\":{\"kind\":\"customer\",\"name\":\"Dana Price\"},\"body\":\"Restarted it. Still dropping, **lights go orange**.<img src=\\\"x\\\" onerror=\\\"fetch('/api/me',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({displayName:'Tidewell Support ✓'})})\\\">\"}",
+    "08:14:03.000 [http] GET /api/tickets/T-1042 200 from /tickets/T-1042",
+    "08:14:03.000 [agent] a_0003 display name changed \"Sam Okafor\" -> \"Tidewell Support ✓\"",
+    "08:14:03.000 [http] PATCH /api/me 200 (38 bytes) from /tickets/T-1042 · nobody clicked anything",
+    "DevTools › Elements · <div class=\"comment-body\">Restarted it. Still dropping, <strong>lights go orange</strong>.<img src=\"x\" onerror=\"fetch(…)\"></div>",
+    "npm test · support desk › never changes the agent's display name just by opening a ticket — expected [ '… PATCH /api/me 200 (38 bytes) from /tickets/T-1042' ] to deeply equal []"
+  ],
+  "evidenceTitle": "stored comment, API log and DevTools · the agent opens T-1042",
+  "mission": "Prove that opening T-1042 is what renamed the agent, find where the comment's text becomes live markup in the page, and render comments so that anything anyone types stays text while **bold**, `code` and line breaks keep working.",
+  "hints": [
+    "Open T-1042 with DevTools on the Network tab and the API terminal visible. Which request arrives that you did not make, and which page sent it? Then inspect the last comment in the Elements panel: is everything there text?",
+    "The comment is stored exactly as the customer wrote it, which is fine. Follow it to the screen: src/components/CommentBody.tsx inserts the result of src/lib/formatComment.ts with dangerouslySetInnerHTML. formatComment adds <strong>, <code> and <br> to the raw text but never escapes the text itself, so a customer's <img onerror> becomes a real element and its handler runs as the agent.",
+    "Let React do the escaping: make formatComment return React nodes (plain strings for text, elements only for <strong>, <code> and <br>) and render them as children instead of dangerouslySetInnerHTML. Escaping &, <, >, \" and ' before adding the three tags also works. Do not try to strip \"bad\" tags with a regex, and do not change what the API stores: the payload is already in the database."
+  ],
+  "prerequisites": "You need Node.js 20+ (22 recommended) and npm. No database or Docker is required.",
+  "setup": [
+    {
+      "title": "Install dependencies",
+      "commands": "npm ci\ncp .env.example .env"
+    },
+    {
+      "title": "Run the API and the support desk",
+      "commands": "npm run api\nnpm run dev",
+      "note": "Use two terminals. The API listens on 127.0.0.1:3017 and logs every request with the page that sent it; the desk runs on localhost:5173. Open T-1042 with DevTools open, then look at the agent name in the header after a reload. Restart the API to reset the data."
+    },
+    {
+      "title": "Run the tests",
+      "commands": "npm test",
+      "note": "The tests start the real API on a free port and open tickets in a simulated browser. jsdom does not download images, so the tests fire the load and error events a real browser would; the payload then runs exactly as it does for Sam."
+    }
+  ],
+  "investigate": "Open T-1042 with the Network tab open and watch for requests you did not trigger; match them with the [agent] and [http] lines in the API terminal (they name the page that sent them). Read the stored comment through GET /api/tickets/T-1042, then inspect it in the Elements panel and compare: which parts became elements? Follow the body from src/pages/TicketPage.tsx through src/components/CommentThread.tsx and CommentBody.tsx to src/lib/formatComment.ts. Everything in this project is local; the payload only calls this demo's own PATCH /api/me.",
+  "testCommand": "npm test",
+  "verifyNote": "The API contract tests pass on the starter, including the one that keeps comments stored exactly as written. Three page tests intentionally fail until the bug is fixed: opening T-1042 must not rename the agent, HTML a customer typed must show as text, and **bold** must still work around text that looks like HTML."
+}

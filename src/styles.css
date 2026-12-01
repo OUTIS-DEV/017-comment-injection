@@ -1,0 +1,32 @@
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #1c2430;
+  background: #f4f6f8;
+}
+body { margin: 0; }
+a { color: #1f5fa8; }
+.agent-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: 0.75rem 1.5rem; background: #18324d; color: #fff;
+}
+.agent-bar .brand { color: #fff; font-weight: 700; text-decoration: none; }
+main { max-width: 56rem; margin: 0 auto; padding: 1.5rem; }
+.inbox { width: 100%; border-collapse: collapse; background: #fff; }
+.inbox th, .inbox td { padding: 0.6rem 0.75rem; border-bottom: 1px solid #e1e6ec; text-align: left; }
+.status { padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.status-open { background: #fde7c7; color: #7a4100; }
+.status-pending { background: #dde9f8; color: #1f4a7a; }
+.status-solved { background: #dcefe1; color: #1d5a2e; }
+.ticket-id { color: #4a5868; margin: 0; }
+.thread { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.comment { background: #fff; border: 1px solid #e1e6ec; border-radius: 8px; padding: 0.75rem 1rem; }
+.comment-agent { border-left: 4px solid #1f5fa8; }
+.comment header { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.9rem; }
+.comment-kind, .comment time { color: #4a5868; }
+.comment-body { margin-top: 0.4rem; line-height: 1.5; overflow-wrap: anywhere; }
+.comment-body code { background: #eef1f4; padding: 0 0.25rem; border-radius: 4px; }
+.reply { display: grid; gap: 0.5rem; margin-top: 1.5rem; }
+.reply textarea { font: inherit; padding: 0.5rem; }
+.reply button { justify-self: start; padding: 0.5rem 1rem; }
+.hint { color: #4a5868; margin: 0; font-size: 0.85rem; }
+.error { color: #a3261b; }
